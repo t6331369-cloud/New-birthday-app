@@ -1,0 +1,420 @@
+
+<script
+  async="async"
+  data-cfasync="false"
+  src="//pl28180421.effectivegatecpm.com/127f6a74455c8e74b6edd84d1f07ea03/invoke.js"
+></script>
+<div id="container-127f6a74455c8e74b6edd84d1f07ea03"></div>
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Magic Birthday </title>
+
+<!-- QR lib -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+
+<style>
+  :root{--accent:#ff6fb5;--bg:#050816}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#050816,#081227);color:#eef2ff}
+  .container{max-width:1200px;margin:12px auto;padding:14px}
+  h1{margin:6px 0 12px;color:var(--accent);text-align:center}
+  .stage{position:relative;border-radius:12px;overflow:hidden;height:72vh;min-height:600px;background:transparent}
+  canvas#effects{position:absolute;inset:0;z-index:10;pointer-events:none;background:transparent}
+  .ui{position:absolute;left:18px;top:18px;z-index:80;width:360px;background:rgba(255,255,255,0.03);padding:12px;border-radius:12px;backdrop-filter:blur(6px)}
+  input,select,button{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;margin-top:8px}
+  button{background:var(--accent);color:#06111a;font-weight:700;border:none;cursor:pointer}
+  .overlay{position:absolute;right:18px;top:18px;z-index:90;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .portrait-wrap{width:180px;height:180px;border-radius:18px;overflow:hidden;border:6px solid rgba(255,255,255,0.04);background:#071226}
+  .portrait-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+  .shape-controls{display:flex;gap:6px;margin-top:6px}
+  .ticker{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;background:rgba(0,0,0,0.35);padding:8px 16px;border-radius:999px;font-weight:700;z-index:95}
+  .watermark{position:absolute;right:18px;bottom:18px;color:rgba(255,255,255,0.6);font-weight:700;z-index:9999}
+  #downloadArea{position:relative;margin-top:12px;text-align:center}
+  .small{font-size:13px;color:#9aa4b2}
+  .row{display:flex;gap:8px}
+  .row > *{flex:1}
+  .preview{margin-top:12px}
+  #downloadMp4Btn{position:fixed;right:18px;bottom:18px;z-index:9999;padding:12px 16px;border-radius:10px;background:#00e5ff;color:#04111a;border:none;font-weight:800}
+  #qrWrap img{width:140px;height:140px}
+  a.block{display:inline-block;padding:8px 12px;border-radius:8px;background:#223244;color:#fff;text-decoration:none;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Magic Birthday </h1>
+
+  <div class="stage" id="stage">
+    <canvas id="effects"></canvas>
+
+    <div class="ui">
+      <label><strong>Birthday name</strong></label>
+      <input id="nameInput" placeholder="e.g. Anshu Triwedi" />
+
+      <label>Upload portrait (optional)</label>
+      <input id="imgUpload" type="file" accept="image/*" />
+
+      <label>Mask</label>
+      <select id="maskSelect">
+        <option value="circle">Circle</option>
+        <option value="heart">Heart</option>
+        <option value="star">Star</option>
+      </select>
+
+      <label>Voice preset</label>
+      <select id="voicePreset">
+        <option value="en-US-Wavenet-F">Google — Female 1</option>
+        <option value="en-US-Wavenet-D">Google — Male 1</option>
+        <option value="browser_soft">Browser — Soft</option>
+        <option value="browser_bright">Browser — Bright</option>
+      </select>
+
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="playBtn">Play TTS</button>
+        <button id="recordBtn">Record Locally</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="uploadConvertBtn">Upload & Convert → MP4</button>
+        <button id="downloadMp4Btn" style="display:none">Download MP4</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="discoBtn">Toggle Disco</button>
+        <button id="confettiBtn">Confetti Burst</button>
+        <button id="fireBtn">Fireworks Burst</button>
+      </div>
+
+      <div id="status" class="small" style="margin-top:8px">Status: idle</div>
+      <div id="downloadArea"></div>
+    </div>
+
+    <div class="overlay">
+      <div class="portrait-wrap" id="portraitWrap"><img id="portraitImg" src=""></div>
+      <div class="shape-controls">
+        <button class="shape-btn" data-shape="circle">○</button>
+        <button class="shape-btn" data-shape="heart">❤</button>
+        <button class="shape-btn" data-shape="star">★</button>
+      </div>
+    </div>
+
+    <div class="ticker" id="ticker">Happy Birthday — Developed by Mr Anshu Triwedi</div>
+    <div class="watermark">Developed by Mr Anshu Triwedi</div>
+  </div>
+
+  <div class="preview">
+    <video id="previewPlayer" controls style="width:100%;max-height:220px;background:#000;margin-top:12px"></video>
+    <div class="small" style="margin-top:6px">Tip: Desktop browsers handle recording & upload fastest, but mobile works too.</div>
+  </div>
+
+  <div id="qrWrap" style="margin-top:10px;text-align:center"></div>
+</div>
+
+<script>
+/*
+  ALL-IN-ONE CLIENT HTML
+  - Records canvas visuals + portrait into a WebM using an offscreen canvas
+  - Optionally plays secure server TTS via /tts (server must implement password protection)
+  - Uploads WebM to server /upload-webm (password-protected) for ffmpeg conversion to MP4
+  - Receives MP4 URL, auto-downloads, shows QR code and visible Download MP4 button
+  - Supports portrait masks (circle, heart, star), disco, confetti, fireworks reacting to audio
+  - Set SERVER_BASE below if your server is at another origin (e.g. http://localhost:3000)
+*/
+
+//////////////////// CONFIG ////////////////////
+const SERVER_BASE = ''; // <-- set to server origin if needed, e.g. 'http://localhost:3000'
+const CLIENT_PASSWORD = 'Loyolean';  // server expects this password for protected endpoints
+/////////////////////////////////////////////////
+
+// Canvas & visuals setup
+const effects = document.getElementById('effects');
+const ectx = effects.getContext('2d');
+
+function resize(){ effects.width = document.getElementById('stage').clientWidth; effects.height = document.getElementById('stage').clientHeight; }
+window.addEventListener('resize', resize); resize();
+
+let disco=false;
+const discoColors=['#ff007f','#00e5ff','#adff2f','#ffea00','#ff6f00','#d500f9'];
+
+let balloons=[], confetti=[], sparks=[];
+function spawnBalloon(){ balloons.push({x: Math.random()*effects.width, y: effects.height+40, r: 18+Math.random()*30, vx:(Math.random()-0.5)*1.2, vy:-1.2 - Math.random()*0.8, color: discoColors[Math.floor(Math.random()*discoColors.length)]}); }
+setInterval(spawnBalloon, 900);
+
+function confettiBurst(){ for(let i=0;i<140;i++){ confetti.push({x:effects.width/2,y:effects.height*0.5,vx:(Math.random()-0.5)*8,vy:(Math.random()-0.8)*6,r:4+Math.random()*6,color:discoColors[Math.floor(Math.random()*discoColors.length)],life:60+Math.random()*60}); } }
+
+function spawnSpark(x,y,intensity=1,color='#ffd36a'){ for(let i=0;i<Math.floor(30*intensity);i++){ sparks.push({x,y,vx:(Math.random()-0.5)*(6*intensity),vy:(Math.random()-0.5)*(6*intensity),life:30+Math.random()*40,color}); } }
+
+function drawLoop(){
+  ectx.clearRect(0,0,effects.width,effects.height);
+  const g = ectx.createLinearGradient(0,0,0,effects.height);
+  g.addColorStop(0,'#050816'); g.addColorStop(1,'#081227');
+  ectx.fillStyle = g; ectx.fillRect(0,0,effects.width,effects.height);
+
+  if(disco){
+    const color = discoColors[Math.floor(Math.random()*discoColors.length)];
+    ectx.fillStyle = color; ectx.globalAlpha = 0.06; ectx.fillRect(0,0,effects.width,effects.height); ectx.globalAlpha=1;
+  }
+
+  for(let i=balloons.length-1;i>=0;i--){
+    const b = balloons[i];
+    b.x += b.vx; b.y += b.vy;
+    ectx.beginPath(); ectx.fillStyle = b.color;
+    ectx.ellipse(b.x, b.y, b.r, b.r*1.2, 0, 0, Math.PI*2); ectx.fill();
+    ectx.strokeStyle = 'rgba(255,255,255,0.06)'; ectx.beginPath(); ectx.moveTo(b.x, b.y+b.r*1.1); ectx.lineTo(b.x, b.y+b.r*1.1+28); ectx.stroke();
+    if(b.y < -80) balloons.splice(i,1);
+  }
+
+  for(let i=confetti.length-1;i>=0;i--){
+    const c = confetti[i];
+    c.x += c.vx; c.y += c.vy; c.vy += 0.18; c.life--;
+    ectx.fillStyle = c.color; ectx.fillRect(c.x,c.y,c.r,c.r*0.6);
+    if(c.life<=0 || c.y>effects.height+200) confetti.splice(i,1);
+  }
+
+  for(let i=sparks.length-1;i>=0;i--){
+    const s = sparks[i];
+    s.x += s.vx; s.y += s.vy; s.vy += 0.08; s.life--;
+    ectx.fillStyle = s.color; ectx.fillRect(s.x, s.y, 2, 2);
+    if(s.life<=0) sparks.splice(i,1);
+  }
+
+  requestAnimationFrame(drawLoop);
+}
+drawLoop();
+
+//////////////////////////////////////
+// Audio analyser (to react visuals)
+//////////////////////////////////////
+let audioCtx, analyser, sourceNode, currentAudioEl;
+async function ensureAudio(){
+  if(audioCtx) return audioCtx;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 1024;
+  return audioCtx;
+}
+function connectAudioElementToAnalyser(audioEl){
+  try{
+    if(sourceNode) sourceNode.disconnect();
+    sourceNode = audioCtx.createMediaElementSource(audioEl);
+    sourceNode.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  }catch(e){ console.warn('connectAudio failed', e); }
+}
+function getAudioLevel(){
+  if(!analyser) return 0;
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  let sum=0; for(let i=0;i<data.length;i++) sum+=data[i];
+  return sum / data.length / 255;
+}
+
+setInterval(()=>{ const lvl = getAudioLevel(); if(lvl > 0.12 && Math.random() < lvl*0.6) spawnSpark(Math.random()*effects.width, Math.random()*effects.height*0.5, lvl, '#ff9ccf'); }, 300);
+
+//////////////////////////
+// Portrait masks & UI
+//////////////////////////
+const portraitImg = document.getElementById('portraitImg');
+document.getElementById('imgUpload').addEventListener('change', (e)=>{
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  portraitImg.src = URL.createObjectURL(f);
+});
+
+function applyMask(mask){
+  const wrap = document.getElementById('portraitWrap');
+  wrap.style.clipPath = ''; wrap.style.borderRadius = '12px';
+  if(mask === 'circle'){ wrap.style.borderRadius = '50%'; wrap.style.clipPath=''; }
+  else if(mask === 'heart'){ wrap.style.borderRadius = '0'; wrap.style.clipPath = 'path(\"M50 15 C65 0 90 15 90 40 C90 65 60 90 50 100 C40 90 10 65 10 40 C10 15 35 0 50 15 Z\")'; }
+  else if(mask === 'star'){ wrap.style.borderRadius='0'; wrap.style.clipPath = 'polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)'; }
+}
+document.getElementById('maskSelect').addEventListener('change', (e)=> applyMask(e.target.value));
+document.querySelectorAll('.shape-btn').forEach(btn=> btn.addEventListener('click', ()=>{ const m = btn.dataset.shape; document.getElementById('maskSelect').value = m; applyMask(m); }));
+
+/////////////////////////////
+// TTS: server /tts or browser
+/////////////////////////////
+async function serverTTS(text, voiceName, opts = {}){
+  const payload = { text, voiceName, speakingRate: opts.speakingRate||1.02, pitch: opts.pitch||0, password: CLIENT_PASSWORD };
+  const res = await fetch((SERVER_BASE||'') + '/tts', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  if(!res.ok){ const t = await res.text(); throw new Error('TTS server error: ' + t); }
+  const j = await res.json(); return j.audioContent; // base64 mp3
+}
+
+function speakBrowserSong(name, preset){
+  return new Promise((resolve)=>{
+    if(!('speechSynthesis' in window)){ resolve(); return; }
+    const presets = { browser_soft:{pitch:1.2,rate:0.95}, browser_bright:{pitch:1.35,rate:1.02} };
+    const p = presets[preset] || {pitch:1.2, rate:1.0};
+    const seq = [
+      {t:'La la la', opts:{pitch: Math.min(1.6, p.pitch+0.2), rate: p.rate}},
+      {t:'Happy birthday to you', opts:p},
+      {t:'Happy birthday to you', opts:p},
+      {t:'Happy birthday dear ' + name, opts:{pitch: Math.min(1.4, p.pitch+0.1), rate: p.rate}},
+      {t:'Happy birthday to you', opts:p}
+    ];
+    let i=0;
+    function next(){ if(i>=seq.length){ resolve(); return; } const u = new SpeechSynthesisUtterance(seq[i].t); u.pitch=seq[i].opts.pitch; u.rate=seq[i].opts.rate; u.onend = ()=>{ i++; setTimeout(next, 120); }; window.speechSynthesis.speak(u); }
+    next();
+  });
+}
+
+document.getElementById('playBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('nameInput').value || 'Friend';
+  const preset = document.getElementById('voicePreset').value;
+  const message = `Happy birthday ${name}! Wishing you a magical day full of joy, love and laughter. Enjoy your celebration!`;
+  document.getElementById('status').textContent = 'Preparing voice...';
+  try{
+    if(preset.startsWith('en-US-Wavenet')){
+      const base64 = await serverTTS(message, preset, {}); // server must be running
+      const audio = new Audio('data:audio/mp3;base64,' + base64);
+      audio.crossOrigin='anonymous';
+      await audio.play();
+      await ensureAudio();
+      connectAudioElementToAnalyser(audio);
+      currentAudioEl = audio;
+      document.getElementById('status').textContent = 'Playing (server TTS)';
+      const intr = setInterval(()=>{ const lvl = getAudioLevel(); if(lvl>0.05) spawnSparkburst(lvl); }, 250);
+      audio.onended = ()=> { clearInterval(intr); document.getElementById('status').textContent = 'Playback finished'; };
+    } else {
+      await speakBrowserSong(name, preset);
+      document.getElementById('status').textContent = 'Played (browser TTS)';
+    }
+  }catch(err){ console.error(err); alert('TTS error: ' + err.message); document.getElementById('status').textContent = 'TTS error'; }
+});
+
+function spawnSparkburst(intensity){
+  spawnSpark(Math.random()*effects.width, Math.random()*effects.height*0.5, intensity, '#ffd36a');
+}
+
+/////////////////////////////////////////
+// Recording locally (WebM) — preview
+/////////////////////////////////////////
+let localRecordedBlob = null;
+let localRecorder = null;
+async function recordLocalWebM(durationMs = 8000){
+  document.getElementById('status').textContent = 'Recording (local WebM)...';
+  const comp = await createComposedCanvas();
+  const stream = comp.canvas.captureStream(30);
+  localRecordedBlob = null;
+  const chunks = [];
+  try{
+    localRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8,opus' });
+  }catch(e){
+    alert('Recording not supported here.');
+    comp.stop();
+    return;
+  }
+  localRecorder.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+  localRecorder.onstop = () => {
+    localRecordedBlob = new Blob(chunks, { type:'video/webm' });
+    const url = URL.createObjectURL(localRecordedBlob);
+    const vp = document.getElementById('previewPlayer'); vp.src = url;
+    document.getElementById('status').textContent = 'Local recording ready (WebM). Use Upload → Convert to get MP4.';
+    comp.stop();
+  };
+  localRecorder.start();
+  await new Promise(r=>setTimeout(r, durationMs));
+  localRecorder.stop();
+}
+
+// composite canvas generator (captures effects + portrait + ticker)
+async function createComposedCanvas(){
+  const stageEl = document.getElementById('stage');
+  const c = document.createElement('canvas'); c.width = stageEl.clientWidth; c.height = stageEl.clientHeight;
+  const ctx2 = c.getContext('2d');
+  let raf;
+  const portrait = document.getElementById('portraitImg');
+  function loop(){
+    ctx2.clearRect(0,0,c.width,c.height);
+    ctx2.drawImage(effects, 0, 0, c.width, c.height);
+    if(portrait && portrait.src){
+      const pw = Math.round(c.width*0.16);
+      const px = c.width - pw - 16; const py = 16;
+      const mask = document.getElementById('maskSelect').value;
+      ctx2.save();
+      if(mask === 'circle'){ ctx2.beginPath(); ctx2.ellipse(px+pw/2, py+pw/2, pw/2, pw/2, 0, 0, Math.PI*2); ctx2.clip(); }
+      else if(mask === 'heart'){ ctx2.beginPath(); ctx2.moveTo(px+pw/2,py+18); ctx2.bezierCurveTo(px+pw+20,py-40,px+pw+20,py+pw/2,px+pw/2,py+pw-10); ctx2.bezierCurveTo(px-20,py+pw/2,px-20,py-40,px+pw/2,py+18); ctx2.closePath(); ctx2.clip(); }
+      else if(mask === 'star'){ ctx2.beginPath(); const cx=px+pw/2, cy=py+pw/2, r=pw/2; for(let i=0;i<5;i++){ const a = i*Math.PI*2/5 - Math.PI/2; const x = cx + Math.cos(a)*r; const y = cy + Math.sin(a)*r; if(i===0) ctx2.moveTo(x,y); else ctx2.lineTo(x,y); } ctx2.closePath(); ctx2.clip(); }
+      ctx2.drawImage(portrait, px, py, pw, pw);
+      ctx2.restore();
+    }
+    // ticker
+    ctx2.fillStyle = 'rgba(0,0,0,0.3)'; const tw = c.width*0.72; const th=46; const tx=(c.width-tw)/2; const ty = c.height - 90;
+    roundRect(ctx2, tx, ty, tw, th, 999); ctx2.fill();
+    ctx2.fillStyle = '#ffdfb6'; ctx2.font = '700 20px Inter, Arial'; ctx2.textAlign='center';
+    ctx2.fillText(document.getElementById('ticker').textContent || '', tx + tw/2, ty + th/2 + 8);
+    raf = requestAnimationFrame(loop);
+  }
+  loop();
+  return { canvas: c, stop: ()=> cancelAnimationFrame(raf) };
+}
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+document.getElementById('recordBtn').addEventListener('click', ()=> recordLocalWebM(8000));
+
+/////////////////////////////
+// Upload WebM -> Server -> MP4
+/////////////////////////////
+async function uploadAndConvert(){
+  if(!localRecordedBlob){ alert('Please record locally first (Record Locally).'); return; }
+  document.getElementById('status').textContent = 'Uploading WebM for conversion...';
+  try{
+    const form = new FormData();
+    form.append('webm', localRecordedBlob, 'clip.webm');
+    form.append('password', CLIENT_PASSWORD);
+    const res = await fetch((SERVER_BASE||'') + '/upload-webm', { method:'POST', body: form });
+    if(!res.ok){ const t = await res.text(); throw new Error(t || 'Upload failed'); }
+    const j = await res.json();
+    if(!j.mp4Url){ throw new Error('Server did not return mp4Url'); }
+    const mp4Url = j.mp4Url;
+    document.getElementById('status').textContent = 'Conversion finished — downloading MP4...';
+    // auto-download
+    const a = document.createElement('a'); a.href = mp4Url; a.download = (document.getElementById('nameInput').value||'birthday') + '_magic.mp4'; document.body.appendChild(a); a.click(); a.remove();
+    // show preview & Download button
+    document.getElementById('previewPlayer').src = mp4Url;
+    const dlBtn = document.getElementById('downloadMp4Btn'); dlBtn.style.display = 'inline-block';
+    dlBtn.onclick = ()=> { const l = document.createElement('a'); l.href = mp4Url; l.download = (document.getElementById('nameInput').value||'birthday') + '_magic.mp4'; l.click(); };
+    // QR
+    createQRCode(mp4Url);
+    document.getElementById('downloadArea').innerHTML = `<a class="block" href="${mp4Url}" target="_blank">Open MP4 in new tab</a>`;
+    document.getElementById('status').textContent = 'MP4 ready. Download or scan the QR code.';
+  }catch(err){
+    console.error(err);
+    document.getElementById('status').textContent = 'Upload/convert error: ' + (err.message || err);
+    alert('Upload or conversion failed: ' + (err.message || err));
+  }
+}
+
+document.getElementById('uploadConvertBtn').addEventListener('click', uploadAndConvert);
+
+function createQRCode(url){
+  const qr = qrcode(0,'M'); qr.addData(url); qr.make(); document.getElementById('qrWrap').innerHTML = '<div>Scan to download:<br/>' + qr.createImgTag(6) + '</div>';
+}
+
+/////////////////////
+// Simple helpers
+/////////////////////
+document.getElementById('discoBtn').addEventListener('click', ()=> disco = !disco);
+document.getElementById('confettiBtn').addEventListener('click', ()=> confettiBurst());
+document.getElementById('fireBtn').addEventListener('click', ()=> spawnSpark(Math.random()*effects.width, Math.random()*effects.height*0.45, 1.5, '#ff9ccf'));
+
+// ticker text rotation
+setInterval(()=>{ document.getElementById('ticker').textContent = ['Wishing you joy!','Have a magical day!','Cheers to you!','Celebrate & Shine!'][Math.floor(Math.random()*4)] + ' — ' + (document.getElementById('nameInput').value || 'Friend'); }, 2800);
+
+// small function to spawn sparkburst
+function spawnSparkburst(intensity){
+  spawnSpark(Math.random()*effects.width, Math.random()*effects.height*0.5, intensity, '#ffd36a');
+}
+
+</script>
+</body>
+</html>
+
+<script
+  async="async"
+  data-cfasync="false"
+  src="//pl28180421.effectivegatecpm.com/127f6a74455c8e74b6edd84d1f07ea03/invoke.js"
+></script>
+<div id="container-127f6a74455c8e74b6edd84d1f07ea03"></div>
